@@ -1,0 +1,25 @@
+# Core
+watchdog>=4.0.0
+python-dotenv>=1.0.0
+
+# Gmail Watcher
+google-auth>=2.0.0
+google-auth-oauthlib>=1.0.0
+google-auth-httplib2>=0.2.0
+google-api-python-client>=2.0.0
+
+# WhatsApp Watcher
+playwright>=1.40.0
+
+# Finance / Data
+requests>=2.31.0
+pandas>=2.0.0
+
+# Retry logic
+tenacity>=8.0.0
+
+# Frontmatter parsing (Silver tier — orchestrator HITL dispatch)
+python-frontmatter>=1.1.0
+
+# Process management (optional, use PM2 instead)
+# supervisord is installed system-wide

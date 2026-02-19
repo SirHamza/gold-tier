@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Employee — Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #0a0e1a;
+      color: #e2e8f0;
+      min-height: 100vh;
+    }
+
+    .mono { font-family: 'JetBrains Mono', monospace; }
+
+    /* Glassmorphism cards */
+    .card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px;
+      backdrop-filter: blur(10px);
+      transition: border-color 0.2s;
+    }
+    .card:hover { border-color: rgba(99,102,241,0.4); }
+
+    /* Status dots */
+    .dot-online  { background: #10b981; box-shadow: 0 0 8px #10b981; }
+    .dot-offline { background: #ef4444; box-shadow: 0 0 8px #ef4444; }
+    .dot-pulse   { animation: pulse 2s infinite; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    /* Priority badges */
+    .badge-high   { background: rgba(239,68,68,0.15);  color: #f87171; border: 1px solid rgba(239,68,68,0.3); }
+    .badge-normal { background: rgba(99,102,241,0.15); color: #a5b4fc; border: 1px solid rgba(99,102,241,0.3); }
+    .badge-low    { background: rgba(16,185,129,0.15); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.3); }
+
+    /* Scrollable tables */
+    .scroll-y { overflow-y: auto; max-height: 320px; }
+    .scroll-y::-webkit-scrollbar { width: 4px; }
+    .scroll-y::-webkit-scrollbar-track { background: transparent; }
+    .scroll-y::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 2px; }
+
+    /* Gradient text */
+    .grad { background: linear-gradient(135deg, #6366f1, #8b5cf6, #06b6d4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+    /* Metric cards */
+    .metric-card {
+      background: linear-gradient(135deg, rgba(99,102,241,0.12), rgba(139,92,246,0.08));
+      border: 1px solid rgba(99,102,241,0.2);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    /* Animated border on refresh */
+    @keyframes border-spin {
+      from { border-color: rgba(99,102,241,0.8); }
+      to { border-color: rgba(6,182,212,0.8); }
+    }
+    .refreshing { animation: border-spin 0.5s ease; }
+
+    /* Table rows */
+    tbody tr { border-bottom: 1px solid rgba(255,255,255,0.04); }
+    tbody tr:hover { background: rgba(255,255,255,0.03); }
+    tbody tr:last-child { border-bottom: none; }
+
+    /* Header bar */
+    .header-bar {
+      background: linear-gradient(90deg, rgba(99,102,241,0.15), rgba(6,182,212,0.1));
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+
+    /* Log entry colors */
+    .log-email { color: #60a5fa; }
+    .log-linkedin { color: #818cf8; }
+    .log-whatsapp { color: #34d399; }
+    .log-system { color: #94a3b8; }
+    .log-error { color: #f87171; }
+
+    /* Fade in animation */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in { animation: fadeIn 0.4s ease forwards; }
+
+    /* Loading skeleton */
+    .skeleton {
+      background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.04) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      border-radius: 4px;
+      height: 14px;
+    }
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header-bar px-6 py-4 flex items-center justify-between sticky top-0 z-50">
+  <div class="flex items-center gap-3">
+    <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center text-white font-bold text-sm">AI</div>
+    <div>
+      <h1 class="text-lg font-semibold grad">AI Employee Dashboard</h1>
+      <p class="text-xs text-slate-500 mono" id="last-updated">Loading...</p>
+    </div>
+  </div>
+  <div class="flex items-center gap-4">
+    <div class="flex items-center gap-2 text-xs text-slate-400">
+      <div id="auto-refresh-dot" class="w-2 h-2 rounded-full dot-online dot-pulse"></div>
+      <span>Auto-refresh 30s</span>
+    </div>
+    <button onclick="refresh()" class="px-3 py-1.5 text-xs bg-indigo-600 hover:bg-indigo-500 rounded-lg transition-colors font-medium">
+      Refresh Now
+    </button>
+  </div>
+</header>
+
+<!-- Main Grid -->
+<main class="px-6 py-6 max-w-[1600px] mx-auto space-y-6">
+
+  <!-- Row 1: System Status + Task Counts -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+    <!-- System Status -->
+    <div class="card p-5">
+      <h2 class="text-sm font-semibold text-slate-300 mb-4 flex items-center gap-2">
+        <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/></svg>
+        System Components
+      </h2>
+      <div id="components" class="space-y-2">
+        <div class="skeleton w-full h-6"></div>
+        <div class="skeleton w-full h-6"></div>
+        <div class="skeleton w-full h-6"></div>
+      </div>
+    </div>
+
+    <!-- Task Queue Counts -->
+    <div class="lg:col-span-2 grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div class="metric-card text-center">
+        <div id="count-needs-action" class="text-3xl font-bold text-amber-400">—</div>
+        <div class="text-xs text-slate-400 mt-1">Needs Action</div>
+        <div class="text-xs text-amber-600 mt-0.5">unprocessed</div>
+      </div>
+      <div class="metric-card text-center">
+        <div id="count-in-progress" class="text-3xl font-bold text-blue-400">—</div>
+        <div class="text-xs text-slate-400 mt-1">In Progress</div>
+        <div class="text-xs text-blue-600 mt-0.5">claimed</div>
+      </div>
+      <div class="metric-card text-center">
+        <div id="count-pending" class="text-3xl font-bold text-violet-400">—</div>
+        <div class="text-xs text-slate-400 mt-1">Pending Approval</div>
+        <div class="text-xs text-violet-600 mt-0.5">awaiting you</div>
+      </div>
+      <div class="metric-card text-center">
+        <div id="count-done" class="text-3xl font-bold text-emerald-400">—</div>
+        <div class="text-xs text-slate-400 mt-1">Done</div>
+        <div class="text-xs text-emerald-600 mt-0.5">total</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 2: Financial Snapshot -->
+  <div class="card p-5">
+    <h2 class="text-sm font-semibold text-slate-300 mb-4 flex items-center gap-2">
+      <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      Financial Snapshot
+    </h2>
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4" id="financial">
+      <div class="skeleton h-16 rounded-lg"></div>
+      <div class="skeleton h-16 rounded-lg"></div>
+      <div class="skeleton h-16 rounded-lg"></div>
+      <div class="skeleton h-16 rounded-lg"></div>
+    </div>
+  </div>
+
+  <!-- Row 3: Needs Action + Pending Approval -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+    <!-- Needs Action -->
+    <div class="card p-5">
+      <h2 class="text-sm font-semibold text-slate-300 mb-4 flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+        Needs Action
+        <span id="badge-needs-action" class="ml-auto text-xs bg-amber-500/20 text-amber-400 px-2 py-0.5 rounded-full">0</span>
+      </h2>
+      <div class="scroll-y" id="needs-action-table">
+        <div class="text-center text-slate-600 text-sm py-8">Loading...</div>
+      </div>
+    </div>
+
+    <!-- Pending Approval -->
+    <div class="card p-5">
+      <h2 class="text-sm font-semibold text-slate-300 mb-4 flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-violet-400"></span>
+        Pending Your Approval
+        <span id="badge-pending" class="ml-auto text-xs bg-violet-500/20 text-violet-400 px-2 py-0.5 rounded-full">0</span>
+      </h2>
+      <div class="scroll-y" id="pending-table">
+        <div class="text-center text-slate-600 text-sm py-8">Loading...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 4: Activity Log + Active Plans -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+    <!-- Recent Activity Log -->
+    <div class="card p-5">
+      <h2 class="text-sm font-semibold text-slate-300 mb-4 flex items-center gap-2">
+        <svg class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+        Recent Activity
+      </h2>
+      <div class="scroll-y" id="activity-log">
+        <div class="text-center text-slate-600 text-sm py-8">Loading...</div>
+      </div>
+    </div>
+
+    <!-- Active Plans -->
+    <div class="card p-5">
+      <h2 class="text-sm font-semibold text-slate-300 mb-4 flex items-center gap-2">
+        <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"/></svg>
+        Active Plans
+      </h2>
+      <div class="scroll-y" id="plans-table">
+        <div class="text-center text-slate-600 text-sm py-8">Loading...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Row 5: CEO Briefings + Skills Reference -->
+  <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+    <!-- Recent Briefings -->
+    <div class="card p-5">
+      <h2 class="text-sm font-semibold text-slate-300 mb-4 flex items-center gap-2">
+        <svg class="w-4 h-4 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        CEO Briefings
+      </h2>
+      <div id="briefings-list">
+        <div class="text-center text-slate-600 text-sm py-8">No briefings yet.<br>Run <span class="mono text-indigo-400">/ceo-briefing</span> to generate one.</div>
+      </div>
+    </div>
+
+    <!-- Skills Quick Reference -->
+    <div class="card p-5">
+      <h2 class="text-sm font-semibold text-slate-300 mb-4 flex items-center gap-2">
+        <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        Agent Skills
+        <span class="ml-auto text-xs bg-purple-500/20 text-purple-400 px-2 py-0.5 rounded-full">Silver Tier</span>
+      </h2>
+      <div class="space-y-2">
+        <div class="skill-row" data-skill="/process-inbox" data-desc="Process all Needs_Action items"></div>
+        <div class="skill-row" data-skill="/ceo-briefing" data-desc="Monday CEO business briefing"></div>
+        <div class="skill-row" data-skill="/post-linkedin" data-desc="Draft + queue LinkedIn post"></div>
+        <div class="skill-row" data-skill="/send-email" data-desc="Dispatch approved email via Gmail MCP"></div>
+        <div class="skill-row" data-skill="/create-plan" data-desc="Convert task to PLAN_*.md"></div>
+        <div class="skill-row" data-skill="/weekly-audit" data-desc="Revenue + subscription audit"></div>
+        <div class="skill-row" data-skill="/ralph-loop" data-desc="Persistent autonomous task loop"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="text-center text-xs text-slate-600 pb-4 mono">
+    AI Employee v0.1 — Silver Tier — Powered by Claude Code + Obsidian
+    | Vault: <span id="vault-path" class="text-slate-500">—</span>
+  </div>
+
+</main>
+
+<script>
+// ---------------------------------------------------------------------------
+// Utilities
+// ---------------------------------------------------------------------------
+
+function timeAgo(isoStr) {
+  if (!isoStr) return '—';
+  const diff = (Date.now() - new Date(isoStr)) / 1000;
+  if (diff < 60) return `${Math.floor(diff)}s ago`;
+  if (diff < 3600) return `${Math.floor(diff/60)}m ago`;
+  if (diff < 86400) return `${Math.floor(diff/3600)}h ago`;
+  return `${Math.floor(diff/86400)}d ago`;
+}
+
+function priorityBadge(p) {
+  const cls = p === 'high' ? 'badge-high' : p === 'low' ? 'badge-low' : 'badge-normal';
+  return `<span class="text-xs px-1.5 py-0.5 rounded mono ${cls}">${p || 'normal'}</span>`;
+}
+
+function categoryColor(cat) {
+  const map = {
+    client_work: 'text-cyan-400', content: 'text-purple-400',
+    finance: 'text-emerald-400', communication: 'text-blue-400',
+    internal_ops: 'text-amber-400', research: 'text-indigo-400',
+    technical: 'text-rose-400',
+  };
+  return map[cat] || 'text-slate-400';
+}
+
+function typeIcon(t) {
+  if (t === 'email' || t === 'send_email' || t === 'draft_email') return '📧';
+  if (t === 'whatsapp' || t === 'reply_whatsapp') return '💬';
+  if (t === 'linkedin' || t === 'post_linkedin') return '🔗';
+  if (t === 'file_drop') return '📁';
+  if (t === 'plan') return '📋';
+  return '⚡';
+}
+
+function truncate(str, n) {
+  if (!str) return '';
+  return str.length > n ? str.slice(0, n) + '…' : str;
+}
+
+// ---------------------------------------------------------------------------
+// Render functions
+// ---------------------------------------------------------------------------
+
+function renderComponents(components) {
+  const items = [
+    { key: 'orchestrator',       label: 'Orchestrator',        icon: '🧠' },
+    { key: 'gmail_watcher',      label: 'Gmail Watcher',       icon: '📬' },
+    { key: 'whatsapp_watcher',   label: 'WhatsApp Watcher',    icon: '💬' },
+    { key: 'filesystem_watcher', label: 'Filesystem Watcher',  icon: '📂' },
+    { key: 'watchdog',           label: 'Watchdog',            icon: '🐕' },
+  ];
+  document.getElementById('components').innerHTML = items.map(({ key, label, icon }) => {
+    const online = components[key];
+    const dotClass = online ? 'dot-online dot-pulse' : 'dot-offline';
+    const statusText = online ? 'Online' : 'Offline';
+    const statusColor = online ? 'text-emerald-400' : 'text-red-400';
+    return `
+      <div class="flex items-center justify-between py-1.5 px-2 rounded-lg hover:bg-white/5 transition-colors">
+        <div class="flex items-center gap-2">
+          <span class="text-base">${icon}</span>
+          <span class="text-sm text-slate-300">${label}</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <div class="w-2 h-2 rounded-full ${dotClass}"></div>
+          <span class="text-xs ${statusColor} mono">${statusText}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderFinancial(fin) {
+  const items = [
+    { label: 'Bank Balance',         value: fin.bank_balance || '$0.00',   color: 'text-emerald-400', icon: '🏦' },
+    { label: 'Revenue MTD',          value: fin.revenue_mtd || '$0.00',    color: 'text-blue-400',    icon: '📈' },
+    { label: 'Outstanding Invoices', value: fin.outstanding_invoices || '0', color: 'text-amber-400', icon: '📄' },
+    { label: 'Monthly Expenses',     value: fin.monthly_expenses || '$0.00', color: 'text-rose-400',  icon: '💳' },
+  ];
+  document.getElementById('financial').innerHTML = items.map(({ label, value, color, icon }) => `
+    <div class="bg-white/3 border border-white/6 rounded-xl p-4 text-center hover:bg-white/5 transition-colors">
+      <div class="text-2xl mb-1">${icon}</div>
+      <div class="text-lg font-bold ${color} mono">${value}</div>
+      <div class="text-xs text-slate-500 mt-1">${label}</div>
+    </div>
+  `).join('');
+}
+
+function renderTaskTable(containerId, items, emptyMsg) {
+  const el = document.getElementById(containerId);
+  if (!items || items.length === 0) {
+    el.innerHTML = `<div class="text-center text-slate-600 text-sm py-6">${emptyMsg}</div>`;
+    return;
+  }
+  el.innerHTML = `
+    <table class="w-full text-xs">
+      <thead>
+        <tr class="text-slate-500 text-left">
+          <th class="py-1.5 pr-3 font-medium">Type</th>
+          <th class="py-1.5 pr-3 font-medium">File</th>
+          <th class="py-1.5 pr-3 font-medium">Priority</th>
+          <th class="py-1.5 font-medium text-right">Age</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${items.map(item => `
+          <tr class="fade-in">
+            <td class="py-2 pr-3">
+              <span>${typeIcon(item.type || item.action_type)}</span>
+              <span class="text-slate-400 ml-1">${item.type || '—'}</span>
+            </td>
+            <td class="py-2 pr-3">
+              <span class="text-slate-200">${truncate(item.filename.replace(/^(EMAIL_|WHATSAPP_|LINKEDIN_|FILE_|APPROVAL_)/, ''), 28)}</span>
+              ${item.from ? `<div class="text-slate-600">${truncate(item.from, 24)}</div>` : ''}
+            </td>
+            <td class="py-2 pr-3">${priorityBadge(item.priority)}</td>
+            <td class="py-2 text-right text-slate-500 mono">${timeAgo(item.modified)}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function renderActivityLog(logs) {
+  const el = document.getElementById('activity-log');
+  if (!logs || logs.length === 0) {
+    el.innerHTML = '<div class="text-center text-slate-600 text-sm py-6">No activity yet.</div>';
+    return;
+  }
+  el.innerHTML = `
+    <table class="w-full text-xs">
+      <tbody>
+        ${logs.map(entry => {
+          const at = entry.action_type || entry.actor || 'event';
+          const colorClass = at.includes('email') ? 'log-email'
+            : at.includes('linkedin') ? 'log-linkedin'
+            : at.includes('whatsapp') ? 'log-whatsapp'
+            : at.includes('error') ? 'log-error'
+            : 'log-system';
+          const resultColor = entry.result === 'success' ? 'text-emerald-500'
+            : entry.result === 'error' ? 'text-red-500' : 'text-slate-600';
+          return `
+            <tr class="fade-in">
+              <td class="py-1.5 pr-2 mono text-slate-600 w-[80px]">${timeAgo(entry.timestamp)}</td>
+              <td class="py-1.5 pr-2 ${colorClass}">${typeIcon(at)} ${at}</td>
+              <td class="py-1.5 text-slate-400 truncate max-w-[120px]">${truncate(entry.target || entry.subject || '', 22)}</td>
+              <td class="py-1.5 text-right ${resultColor}">${entry.result || ''}</td>
+            </tr>
+          `;
+        }).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function renderPlans(plans) {
+  const el = document.getElementById('plans-table');
+  if (!plans || plans.length === 0) {
+    el.innerHTML = '<div class="text-center text-slate-600 text-sm py-6">No active plans.<br>Run <span class="mono text-indigo-400">/create-plan</span> to create one.</div>';
+    return;
+  }
+  el.innerHTML = `
+    <table class="w-full text-xs">
+      <thead>
+        <tr class="text-slate-500 text-left">
+          <th class="py-1.5 pr-3 font-medium">Plan</th>
+          <th class="py-1.5 pr-3 font-medium">Category</th>
+          <th class="py-1.5 pr-3 font-medium">Priority</th>
+          <th class="py-1.5 font-medium">Effort</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${plans.map(p => `
+          <tr class="fade-in">
+            <td class="py-2 pr-3 text-slate-200">${truncate(p.filename.replace('PLAN_', '').replace('.md',''), 24)}</td>
+            <td class="py-2 pr-3 ${categoryColor(p.category)}">${p.category}</td>
+            <td class="py-2 pr-3">${priorityBadge(p.priority)}</td>
+            <td class="py-2 text-slate-400 mono">${p.effort || '—'}</td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function renderBriefings(briefings) {
+  const el = document.getElementById('briefings-list');
+  if (!briefings || briefings.length === 0) {
+    el.innerHTML = '<div class="text-center text-slate-600 text-sm py-8">No briefings yet.<br>Run <span class="mono text-indigo-400">/ceo-briefing</span> to generate one.</div>';
+    return;
+  }
+  el.innerHTML = `
+    <div class="space-y-2">
+      ${briefings.map(b => `
+        <div class="flex items-center justify-between py-2 px-3 bg-white/3 rounded-lg hover:bg-white/5 transition-colors fade-in">
+          <div class="flex items-center gap-2">
+            <span class="text-yellow-400">📑</span>
+            <span class="text-sm text-slate-200 mono">${b.filename}</span>
+          </div>
+          <span class="text-xs text-slate-500">${timeAgo(b.modified)}</span>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+// Render the skill reference rows on page load (static)
+function renderSkillRows() {
+  document.querySelectorAll('.skill-row').forEach(el => {
+    const skill = el.dataset.skill;
+    const desc = el.dataset.desc;
+    el.innerHTML = `
+      <div class="flex items-center justify-between py-2 px-3 bg-white/3 rounded-lg hover:bg-white/5 transition-colors">
+        <div class="flex items-center gap-2">
+          <code class="text-indigo-400 text-xs font-mono">${skill}</code>
+        </div>
+        <span class="text-xs text-slate-500">${desc}</span>
+      </div>
+    `;
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Data fetch + render
+// ---------------------------------------------------------------------------
+
+async function refresh() {
+  try {
+    const res = await fetch('/api/dashboard');
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+
+    // Update timestamp
+    const dt = new Date(data.generated_at);
+    document.getElementById('last-updated').textContent =
+      `Last updated: ${dt.toLocaleTimeString()}`;
+
+    // Vault path
+    document.getElementById('vault-path').textContent = data.vault_path;
+
+    // Components
+    renderComponents(data.components);
+
+    // Counts
+    document.getElementById('count-needs-action').textContent = data.task_counts.needs_action;
+    document.getElementById('count-in-progress').textContent = data.task_counts.in_progress;
+    document.getElementById('count-pending').textContent = data.task_counts.pending_approval;
+    document.getElementById('count-done').textContent = data.task_counts.done_total;
+
+    document.getElementById('badge-needs-action').textContent = data.task_counts.needs_action;
+    document.getElementById('badge-pending').textContent = data.task_counts.pending_approval;
+
+    // Financial
+    renderFinancial(data.financial);
+
+    // Task tables
+    renderTaskTable('needs-action-table', data.needs_action, '✅ Inbox clear — no pending items.');
+    renderTaskTable('pending-table', data.pending_approval, '✅ No actions awaiting approval.');
+
+    // Activity log
+    renderActivityLog(data.recent_logs);
+
+    // Plans
+    renderPlans(data.active_plans);
+
+    // Briefings
+    renderBriefings(data.briefings);
+
+  } catch (err) {
+    console.error('Dashboard fetch error:', err);
+    document.getElementById('last-updated').textContent = `⚠ Error: ${err.message}`;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Init
+// ---------------------------------------------------------------------------
+
+renderSkillRows();
+refresh();
+
+// Auto-refresh every 30 seconds
+setInterval(refresh, 30_000);
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "name": "email-mcp",
+  "version": "1.0.0",
+  "description": "Email MCP server — send, draft, and list Gmail drafts via OAuth2",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js",
+    "inspect": "npx @modelcontextprotocol/inspector node index.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.0.0",
+    "dotenv": "^16.4.0",
+    "googleapis": "^140.0.0",
+    "nodemailer": "^8.0.1",
+    "zod": "^3.22.0"
+  }
+}

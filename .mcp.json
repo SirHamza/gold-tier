@@ -1,0 +1,23 @@
+{
+  "mcpServers": {
+    "email": {
+      "command": "node",
+      "args": ["C:\\Users\\HAMZA\\Desktop\\AI_Employe\\mcp_servers\\email_mcp\\index.js"],
+      "env": {
+        "GMAIL_CLIENT_ID": "${GMAIL_CLIENT_ID}",
+        "GMAIL_CLIENT_SECRET": "${GMAIL_CLIENT_SECRET}",
+        "GMAIL_REFRESH_TOKEN": "${GMAIL_REFRESH_TOKEN}",
+        "GMAIL_USER_EMAIL": "${GMAIL_USER_EMAIL}",
+        "GMAIL_CREDENTIALS_PATH": "${GMAIL_CREDENTIALS_PATH}"
+      }
+    },
+    "linkedin": {
+      "command": "node",
+      "args": ["C:\\Users\\HAMZA\\Desktop\\AI_Employe\\mcp_servers\\linkedin_mcp\\index.js"],
+      "env": {
+        "LINKEDIN_ACCESS_TOKEN": "${LINKEDIN_ACCESS_TOKEN}",
+        "LINKEDIN_PERSON_URN": "${LINKEDIN_PERSON_URN}"
+      }
+    }
+  }
+}
