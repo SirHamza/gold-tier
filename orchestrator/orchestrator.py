@@ -4,6 +4,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import time
 import logging
 from datetime import datetime
@@ -14,6 +15,46 @@ logging.basicConfig(
     format="%(asctime)s [Orchestrator] %(levelname)s: %(message)s"
 )
 logger = logging.getLogger(__name__)
+
+# Gold tier: import audit logger + retry handler if available
+try:
+    sys.path.insert(0, str(Path(__file__).parent))
+    from audit_logger import AuditLogger
+    from retry_handler import with_retry, GracefulDegradation, health, TransientError
+    _audit = AuditLogger()
+    HAS_GOLD_MODULES = True
+except ImportError:
+    HAS_GOLD_MODULES = False
+    _audit = None
+
+
+def log_action(action_type: str, details: dict):
+    """Append action to today's JSON log (Gold: also via AuditLogger)."""
+    today = datetime.now().strftime("%Y-%m-%d")
+    log_file = LOGS / f"{today}.json"
+    LOGS.mkdir(parents=True, exist_ok=True)
+    entry = {
+        "timestamp": datetime.now().isoformat(),
+        "action_type": action_type,
+        "actor": "orchestrator",
+        **details,
+    }
+    existing = []
+    if log_file.exists():
+        try:
+            existing = json.loads(log_file.read_text())
+        except Exception:
+            existing = []
+    existing.append(entry)
+    log_file.write_text(json.dumps(existing, indent=2))
+
+    if HAS_GOLD_MODULES and _audit:
+        _audit.log(
+            action_type,
+            actor="orchestrator",
+            result=details.get("result", "success"),
+            parameters=details,
+        )
 
 VAULT_PATH = Path(os.getenv("VAULT_PATH", "../AI_Employee_Vault"))
 NEEDS_ACTION = VAULT_PATH / "Needs_Action"
@@ -26,8 +67,9 @@ DRY_RUN = os.getenv("DRY_RUN", "true").lower() == "true"
 # Root of the project (parent of orchestrator/)
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
-# MCP server routing table: action_type → {cwd, tool}
+# MCP server routing table: action_type → {cwd, tool, skill}
 MCP_SERVERS = {
+    # --- Silver tier ---
     "send_email": {
         "cwd": str(PROJECT_ROOT / "mcp_servers" / "email_mcp"),
         "tool": "send_email",
@@ -53,33 +95,48 @@ MCP_SERVERS = {
         "tool": None,
         "skill": "/create-plan",
     },
+    # --- Gold tier ---
+    "post_twitter": {
+        "cwd": str(PROJECT_ROOT / "mcp_servers" / "twitter_mcp"),
+        "tool": "create_tweet",
+        "skill": "/post-twitter",
+    },
+    "post_facebook": {
+        "cwd": str(PROJECT_ROOT / "mcp_servers" / "facebook_mcp"),
+        "tool": "create_facebook_post",
+        "skill": "/post-facebook",
+    },
+    "post_instagram": {
+        "cwd": str(PROJECT_ROOT / "mcp_servers" / "facebook_mcp"),
+        "tool": "create_instagram_post",
+        "skill": "/post-facebook",
+    },
+    "odoo_create_invoice": {
+        "cwd": str(PROJECT_ROOT / "mcp_servers" / "odoo_mcp"),
+        "tool": "odoo_create_invoice",
+        "skill": "/odoo-accounting",
+    },
+    "odoo_confirm_invoice": {
+        "cwd": str(PROJECT_ROOT / "mcp_servers" / "odoo_mcp"),
+        "tool": "odoo_confirm_invoice",
+        "skill": "/odoo-accounting",
+    },
+    "odoo_create_customer": {
+        "cwd": str(PROJECT_ROOT / "mcp_servers" / "odoo_mcp"),
+        "tool": "odoo_create_customer",
+        "skill": "/odoo-accounting",
+    },
+    "finance_alert": {
+        "cwd": None,
+        "tool": None,
+        "skill": "/weekly-audit",  # Route finance alerts through weekly audit
+    },
 }
 
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
-
-def log_action(action_type: str, details: dict):
-    """Append action to today's JSON log."""
-    today = datetime.now().strftime("%Y-%m-%d")
-    log_file = LOGS / f"{today}.json"
-    LOGS.mkdir(parents=True, exist_ok=True)
-    entry = {
-        "timestamp": datetime.now().isoformat(),
-        "action_type": action_type,
-        "actor": "orchestrator",
-        **details,
-    }
-    existing = []
-    if log_file.exists():
-        try:
-            existing = json.loads(log_file.read_text())
-        except Exception:
-            existing = []
-    existing.append(entry)
-    log_file.write_text(json.dumps(existing, indent=2))
-
 
 def parse_frontmatter(filepath: Path) -> dict:
     """Extract YAML frontmatter key:value pairs from a markdown file.

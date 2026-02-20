@@ -79,6 +79,26 @@ module.exports = {
     },
 
     // -----------------------------------------------------------------------
+    // LinkedIn Watcher — monitors mentions & messages (Silver/Gold tier)
+    // -----------------------------------------------------------------------
+    {
+      name: "linkedin-watcher",
+      script: "watchers/linkedin_watcher.py",
+      interpreter: "python",
+      cwd: ROOT,
+      autorestart: true,
+      watch: false,
+      max_restarts: 10,
+      restart_delay: 15000,
+      env: {
+        VAULT_PATH: `${ROOT}\\AI_Employee_Vault`,
+      },
+      error_file: `${ROOT}\\logs\\linkedin-watcher-error.log`,
+      out_file: `${ROOT}\\logs\\linkedin-watcher-out.log`,
+      log_date_format: "YYYY-MM-DD HH:mm:ss",
+    },
+
+    // -----------------------------------------------------------------------
     // Filesystem Watcher — monitors local folders for new files
     // -----------------------------------------------------------------------
     {
@@ -115,6 +135,68 @@ module.exports = {
       },
       error_file: `${ROOT}\\logs\\watchdog-error.log`,
       out_file: `${ROOT}\\logs\\watchdog-out.log`,
+      log_date_format: "YYYY-MM-DD HH:mm:ss",
+    },
+
+    // -----------------------------------------------------------------------
+    // Finance Watcher — monitors bank CSV drops and API (Gold tier)
+    // -----------------------------------------------------------------------
+    {
+      name: "finance-watcher",
+      script: "watchers/finance_watcher.py",
+      interpreter: "python",
+      cwd: ROOT,
+      autorestart: true,
+      watch: false,
+      max_restarts: 10,
+      restart_delay: 10000,
+      env: {
+        VAULT_PATH: `${ROOT}\\AI_Employee_Vault`,
+        FINANCE_DROP_FOLDER: `${ROOT}\\AI_Employee_Vault\\Finance_Drop`,
+        LARGE_AMOUNT_THRESHOLD: "200",
+      },
+      error_file: `${ROOT}\\logs\\finance-watcher-error.log`,
+      out_file: `${ROOT}\\logs\\finance-watcher-out.log`,
+      log_date_format: "YYYY-MM-DD HH:mm:ss",
+    },
+
+    // -----------------------------------------------------------------------
+    // Twitter Watcher — monitors mentions and keywords (Gold tier)
+    // -----------------------------------------------------------------------
+    {
+      name: "twitter-watcher",
+      script: "watchers/twitter_watcher.py",
+      interpreter: "python",
+      cwd: ROOT,
+      autorestart: true,
+      watch: false,
+      max_restarts: 10,
+      restart_delay: 15000,
+      env: {
+        VAULT_PATH: `${ROOT}\\AI_Employee_Vault`,
+      },
+      error_file: `${ROOT}\\logs\\twitter-watcher-error.log`,
+      out_file: `${ROOT}\\logs\\twitter-watcher-out.log`,
+      log_date_format: "YYYY-MM-DD HH:mm:ss",
+    },
+
+    // -----------------------------------------------------------------------
+    // Facebook Watcher — monitors page comments & Instagram (Gold tier)
+    // -----------------------------------------------------------------------
+    {
+      name: "facebook-watcher",
+      script: "watchers/facebook_watcher.py",
+      interpreter: "python",
+      cwd: ROOT,
+      autorestart: true,
+      watch: false,
+      max_restarts: 10,
+      restart_delay: 15000,
+      env: {
+        VAULT_PATH: `${ROOT}\\AI_Employee_Vault`,
+      },
+      error_file: `${ROOT}\\logs\\facebook-watcher-error.log`,
+      out_file: `${ROOT}\\logs\\facebook-watcher-out.log`,
       log_date_format: "YYYY-MM-DD HH:mm:ss",
     },
 

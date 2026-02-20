@@ -18,6 +18,39 @@
         "LINKEDIN_ACCESS_TOKEN": "${LINKEDIN_ACCESS_TOKEN}",
         "LINKEDIN_PERSON_URN": "${LINKEDIN_PERSON_URN}"
       }
+    },
+    "twitter": {
+      "command": "node",
+      "args": ["C:\\Users\\HAMZA\\Desktop\\AI_Employe\\mcp_servers\\twitter_mcp\\index.js"],
+      "env": {
+        "TWITTER_BEARER_TOKEN": "${TWITTER_BEARER_TOKEN}",
+        "TWITTER_API_KEY": "${TWITTER_API_KEY}",
+        "TWITTER_API_SECRET": "${TWITTER_API_SECRET}",
+        "TWITTER_ACCESS_TOKEN": "${TWITTER_ACCESS_TOKEN}",
+        "TWITTER_ACCESS_TOKEN_SECRET": "${TWITTER_ACCESS_TOKEN_SECRET}",
+        "DRY_RUN": "${DRY_RUN}"
+      }
+    },
+    "facebook": {
+      "command": "node",
+      "args": ["C:\\Users\\HAMZA\\Desktop\\AI_Employe\\mcp_servers\\facebook_mcp\\index.js"],
+      "env": {
+        "FACEBOOK_PAGE_ACCESS_TOKEN": "${FACEBOOK_PAGE_ACCESS_TOKEN}",
+        "FACEBOOK_PAGE_ID": "${FACEBOOK_PAGE_ID}",
+        "INSTAGRAM_ACCOUNT_ID": "${INSTAGRAM_ACCOUNT_ID}",
+        "DRY_RUN": "${DRY_RUN}"
+      }
+    },
+    "odoo": {
+      "command": "node",
+      "args": ["C:\\Users\\HAMZA\\Desktop\\AI_Employe\\mcp_servers\\odoo_mcp\\index.js"],
+      "env": {
+        "ODOO_URL": "${ODOO_URL}",
+        "ODOO_DB": "${ODOO_DB}",
+        "ODOO_USERNAME": "${ODOO_USERNAME}",
+        "ODOO_PASSWORD": "${ODOO_PASSWORD}",
+        "DRY_RUN": "${DRY_RUN}"
+      }
     }
   }
 }
