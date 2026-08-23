@@ -76,6 +76,114 @@ markdown, and why a rejected action teaches it just as much as an approved one.
 
 ---
 
+## Design Decisions
+
+Five choices shaped this system. Each one bought something and cost something.
+
+---
+
+### 1 · The filesystem is the state machine
+
+**Chosen:** a task is a markdown file, and its state is which folder it sits in.
+`Needs_Action` -> `In_Progress` -> `Pending_Approval` -> `Approved` / `Rejected` -> `Done`.
+
+**Given up:** transactions, queries, concurrent writers, and anything resembling a
+schema. There is no database, so there is no `SELECT`.
+
+**Why:** because it makes the approval gate `mv`. Approving an action is moving a file
+from `Pending_Approval` to `Approved` — which works in Obsidian, in Finder, over SSH,
+or on a phone with a synced folder. No custom approval UI has to exist, and none can
+break. The dashboard at `localhost:8765` is a *reader* of that state, not the owner of
+it; delete the dashboard and the system still works.
+
+The cost is real: two watchers writing the same task at the same moment would race, and
+there is no migration path if the frontmatter shape changes. At single-operator scale
+that trade is worth it. At team scale it would not be.
+
+---
+
+### 2 · Approval is a gate, not a notification
+
+**Chosen:** sensitive actions stop at `Pending_Approval` and stay there. `orchestrator.py`
+only dispatches out of `Approved`, so nothing reaches the outside world without a human
+having physically moved the file.
+
+**Given up:** speed. The agent cannot finish an email at 3 AM; it can only prepare one.
+
+**Why:** an agent with your Gmail token, your LinkedIn account and your Odoo ledger is
+not a productivity tool — it is a liability surface. The failure mode of "notify the
+human afterwards" is an apology to a client. The failure mode of "wait for the human" is
+a delay. Delays are recoverable.
+
+`DRY_RUN` defaults to `true` in `orchestrator.py` **and independently inside all five MCP
+servers**. That duplication is deliberate: a bug in the orchestrator still cannot cause a
+real send, because the server it calls is also refusing. Two locks, one key — and CI
+asserts that every server still has its lock, because two of them once did not.
+
+---
+
+### 3 · Actions go through MCP servers, not inline API calls
+
+**Chosen:** each integration is a separate Node process speaking MCP. `orchestrator.py`
+holds a routing table (`action_type` -> server + skill) and shells out.
+
+**Given up:** simplicity and latency. Five `npm install`s, five processes, and a
+subprocess hop that an inline `requests.post()` would not need.
+
+**Why:** credential isolation and blast radius. The Twitter server only ever receives
+Twitter credentials; a bug in it cannot touch the Odoo ledger. Each server is testable
+alone, replaceable alone, and usable by Claude Code directly without the orchestrator
+running at all. When an integration breaks, exactly one process is suspect.
+
+Unknown `action_type` values fall back to a generic Claude prompt rather than raising —
+an unrecognised action degrades into "a human-readable instruction" instead of a crash.
+
+---
+
+### 4 · Memory is markdown, and it is the same artifact as the audit trail
+
+**Chosen:** the vault is plain markdown with YAML frontmatter, readable in Obsidian.
+The agent's working memory and its record of what it did are one directory tree.
+
+**Given up:** query performance, and any guarantee that a human editing the vault
+mid-run will not confuse the agent.
+
+**Why:** you can audit it by hand. When an autonomous agent has acted on your behalf
+for a week, the question is never "what does the database say" — it is "show me what it
+actually did, in a form I can read without your tooling." A JSON audit log in Postgres
+answers that badly; a folder of dated markdown answers it in a text editor, five years
+from now, with no dependency on this project still existing.
+
+Retention is 90 days by default and `purge_old_logs()` only deletes files matching
+`YYYY-MM-DD.json` — `audit_summary.md` and the health state survive a purge on purpose.
+
+---
+
+### 5 · Watchers poll; they do not receive webhooks
+
+**Chosen:** each of the seven watchers polls on an interval, inheriting the retry-safe
+loop in `base_watcher.py`.
+
+**Given up:** latency. A webhook is instant; a 30-second poll averages 15 seconds behind.
+
+**Why:** webhooks require a public endpoint, which requires a server, a domain, TLS, and
+an inbound hole in the network. This system is designed to run on the operator's own
+machine with no inbound connectivity at all. Polling is the price of that, and 15
+seconds is not a meaningful delay for triaging an inbox.
+
+The loop's guarantee matters more than its latency: **one failing poll never kills the
+watcher.** `base_watcher.run()` catches per-cycle exceptions and continues, and
+`tests/test_base_watcher.py` asserts exactly that. A watcher that dies silently is worse
+than one that never started, because the operator believes it is still running.
+
+---
+
+> These are the trade-offs as the code makes them. Where a decision no longer fits —
+> team scale, higher volume, an integration that genuinely needs webhooks — the section
+> above is also the list of what to revisit first.
+
+---
+
 ## What It Looks Like Running
 
 ![AI Employee dashboard — live task queue, financial snapshot and approval queue](docs/screenshots/dashboard.jpg)

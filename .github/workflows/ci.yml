@@ -91,6 +91,21 @@ jobs:
           print(f"{len(servers)} MCP servers, all relocatable.")
           PY
 
+      # The README documents DRY_RUN as enforced at two layers. Two of the five
+      # servers used to ignore it entirely — including the one that sends email.
+      # This asserts the safety property the docs claim.
+      - name: Every MCP server honours DRY_RUN
+        run: |
+          python - <<'PY'
+          import pathlib, sys
+          missing = [d.name for d in sorted(pathlib.Path("mcp_servers").iterdir())
+                     if d.is_dir() and "DRY_RUN" not in (d / "index.js").read_text(encoding="utf-8")]
+          if missing:
+              print(f"::error::MCP servers ignoring DRY_RUN: {', '.join(missing)}")
+              sys.exit(1)
+          print("All MCP servers reference DRY_RUN.")
+          PY
+
       - name: Setup checker runs on a bare checkout
         run: python scripts/check_setup.py
 
