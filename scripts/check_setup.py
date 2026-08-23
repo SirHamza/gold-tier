@@ -125,7 +125,11 @@ def main() -> int:
         print("    pip install python-dotenv")
         return 1
 
-    print(f"Demo mode  : READY   ->  python demo/seed_demo.py && python dashboard/server.py")
+    if (ROOT / "demo" / "seed_demo.py").exists():
+        print("Demo mode  : READY   ->  python demo/seed_demo.py && python dashboard/server.py")
+    else:
+        print("Demo mode  : dashboard only  ->  python dashboard/server.py")
+        print("             (no demo seeder in this repo; the dashboard will show empty state)")
     if ready == 0:
         print("Live mode  : not configured — fill in .env to enable watchers and MCP servers")
     elif ready < len(FEATURES):
