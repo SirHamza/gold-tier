@@ -3,6 +3,15 @@
 > *Your life and business on autopilot. Local-first, agent-driven, human-in-the-loop.*
 
 [![CI](https://github.com/SirHamza/gold-tier/actions/workflows/ci.yml/badge.svg)](https://github.com/SirHamza/gold-tier/actions/workflows/ci.yml)
+[![tests](https://img.shields.io/badge/tests-43%20passing-3fb950?logo=pytest&logoColor=white)](tests/)
+[![python](https://img.shields.io/badge/python-3.10%20|%203.11%20|%203.12%20|%203.13-3776AB?logo=python&logoColor=white)](.github/workflows/ci.yml)
+[![license](https://img.shields.io/github/license/SirHamza/gold-tier?color=1f6feb)](LICENSE)
+
+[![Claude](https://img.shields.io/badge/Claude_Code-D97757?logo=anthropic&logoColor=white)](https://claude.com/claude-code)
+[![MCP](https://img.shields.io/badge/MCP_servers-5-000000?logo=modelcontextprotocol&logoColor=white)](mcp_servers/)
+[![watchers](https://img.shields.io/badge/watchers-7-8957e6)](watchers/)
+[![skills](https://img.shields.io/badge/agent_skills-10-1f6feb)](skills/)
+[![HITL](https://img.shields.io/badge/human--in--the--loop-enforced-d29922)](#human-in-the-loop-hitl-workflow)
 
 **Tier: Gold** | Built with Claude Code + Obsidian + Python + Node.js MCP
 

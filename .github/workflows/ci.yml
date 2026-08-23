@@ -42,6 +42,13 @@ jobs:
       - name: Run tests
         run: python -m pytest
 
+      # The README claims counts (watchers, skills, MCP servers, tests). Those
+      # are factual assertions, so CI enforces them rather than trusting that
+      # whoever adds an eighth watcher remembers to edit the badge.
+      - name: README badge claims match the repo
+        if: matrix.python-version == '3.13'
+        run: python scripts/check_badges.py
+
   reproducibility:
     name: reproducible from a clean checkout
     runs-on: ubuntu-latest
