@@ -529,17 +529,31 @@ Every action is logged to `Vault/Logs/YYYY-MM-DD.json`:
 
 ---
 
-## Tier Status
+## Where This Sits
 
-| Tier | Status | Key Features |
-|------|--------|-------------|
-| Bronze | ✅ Complete | Vault + Watchers + Claude reads/writes |
-| Silver | ✅ Complete | WhatsApp + LinkedIn + MCP + HITL + Dashboard |
-| **Gold** | **✅ Complete** | **Twitter + Facebook + Instagram + Odoo ERP + Finance Watcher + Ralph Hook + Audit Logger + Error Recovery** |
-| Platinum | Future | Cloud 24/7 + Cloud/Local split + A2A |
+Four capability tiers, built in order. Each one is a working system on its own, not a
+stage of an unfinished one.
+
+| Tier | Scope | Status |
+|---|---|---|
+| Bronze | Vault + watchers + Claude reading and writing markdown | shipped |
+| [Silver](https://github.com/SirHamza/silver-tier-complete) | 4 watchers · 2 MCP servers · HITL approval · dashboard | shipped |
+| **Gold** *(this repo)* | 7 watchers · 5 MCP servers · Odoo ERP · audit logging · retry + graceful degradation · Ralph loop | shipped |
+| Platinum | Cloud/local split, always-on hosting, agent-to-agent delegation | not started |
+
+Silver is the one to read first if you want the architecture without the integration
+surface. Gold is the one to read if you want to see how it holds up once there are five
+external services, an ERP ledger and a 90-day audit trail involved.
 
 ---
 
-## Submission
-**Tier:** Gold
-Submit to: https://forms.gle/JR9T1SJq5rmQyGkGA
+## Author
+
+**Hamza Saifuddin** — AI Architect · Agentic Systems · Karachi, PK
+
+[Portfolio](https://hamzasaifuddin.vercel.app) ·
+[GitHub](https://github.com/SirHamza) ·
+[LinkedIn](https://www.linkedin.com/in/hamza-saifuddin-9345142ba/) ·
+[hamzasaifuddinh@gmail.com](mailto:hamzasaifuddinh@gmail.com)
+
+Licensed under [MIT](LICENSE) — use it, fork it, build on it.
