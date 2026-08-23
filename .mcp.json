@@ -2,7 +2,9 @@
   "mcpServers": {
     "email": {
       "command": "node",
-      "args": ["C:\\Users\\HAMZA\\Desktop\\AI_Employe\\mcp_servers\\email_mcp\\index.js"],
+      "args": [
+        "${AI_EMPLOYEE_ROOT}/mcp_servers/email_mcp/index.js"
+      ],
       "env": {
         "GMAIL_CLIENT_ID": "${GMAIL_CLIENT_ID}",
         "GMAIL_CLIENT_SECRET": "${GMAIL_CLIENT_SECRET}",
@@ -13,7 +15,9 @@
     },
     "linkedin": {
       "command": "node",
-      "args": ["C:\\Users\\HAMZA\\Desktop\\AI_Employe\\mcp_servers\\linkedin_mcp\\index.js"],
+      "args": [
+        "${AI_EMPLOYEE_ROOT}/mcp_servers/linkedin_mcp/index.js"
+      ],
       "env": {
         "LINKEDIN_ACCESS_TOKEN": "${LINKEDIN_ACCESS_TOKEN}",
         "LINKEDIN_PERSON_URN": "${LINKEDIN_PERSON_URN}"
@@ -21,7 +25,9 @@
     },
     "twitter": {
       "command": "node",
-      "args": ["C:\\Users\\HAMZA\\Desktop\\AI_Employe\\mcp_servers\\twitter_mcp\\index.js"],
+      "args": [
+        "${AI_EMPLOYEE_ROOT}/mcp_servers/twitter_mcp/index.js"
+      ],
       "env": {
         "TWITTER_BEARER_TOKEN": "${TWITTER_BEARER_TOKEN}",
         "TWITTER_API_KEY": "${TWITTER_API_KEY}",
@@ -33,7 +39,9 @@
     },
     "facebook": {
       "command": "node",
-      "args": ["C:\\Users\\HAMZA\\Desktop\\AI_Employe\\mcp_servers\\facebook_mcp\\index.js"],
+      "args": [
+        "${AI_EMPLOYEE_ROOT}/mcp_servers/facebook_mcp/index.js"
+      ],
       "env": {
         "FACEBOOK_PAGE_ACCESS_TOKEN": "${FACEBOOK_PAGE_ACCESS_TOKEN}",
         "FACEBOOK_PAGE_ID": "${FACEBOOK_PAGE_ID}",
@@ -43,7 +51,9 @@
     },
     "odoo": {
       "command": "node",
-      "args": ["C:\\Users\\HAMZA\\Desktop\\AI_Employe\\mcp_servers\\odoo_mcp\\index.js"],
+      "args": [
+        "${AI_EMPLOYEE_ROOT}/mcp_servers/odoo_mcp/index.js"
+      ],
       "env": {
         "ODOO_URL": "${ODOO_URL}",
         "ODOO_DB": "${ODOO_DB}",
