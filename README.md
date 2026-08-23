@@ -178,6 +178,10 @@ than one that never started, because the operator believes it is still running.
 
 ---
 
+> **Silver Tier** is the same architecture with a smaller surface — 4 watchers,
+> 2 MCP servers, 7 skills, no audit logger and no retry handler:
+> [SirHamza/silver-tier-complete](https://github.com/SirHamza/silver-tier-complete).
+
 > These are the trade-offs as the code makes them. Where a decision no longer fits —
 > team scale, higher volume, an integration that genuinely needs webhooks — the section
 > above is also the list of what to revisit first.
