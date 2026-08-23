@@ -62,9 +62,9 @@ jobs:
       # for anyone else — including its author on a second machine.
       - name: No hardcoded developer paths
         run: |
-          if grep -rInE 'C:\\+Users\\+[A-Za-z]|/Users/[a-z]+/Desktop' \
-               --include='*.json' --include='*.py' --include='*.ps1' \
-               --include='*.sh' --include='*.js' --include='*.example' . ; then
+          if grep -rInE 'C:\\+Users\\+[A-Za-z]|/Users/[a-z]+/Desktop|/home/[a-z]+/Desktop' \
+               --include='*.json' --include='*.py' --include='*.ps1' --include='*.sh' \
+               --include='*.js' --include='*.example' --include='*.md' . ; then
             echo "::error::Hardcoded developer path found. Use \${AI_EMPLOYEE_ROOT} instead."
             exit 1
           fi
