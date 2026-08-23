@@ -218,6 +218,33 @@ you cloned the repo. macOS and Linux use `scheduling/setup_cron.sh`.
 
 ---
 
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+43 tests covering the three files the whole system leans on:
+
+| Module | What is asserted |
+|---|---|
+| `orchestrator/retry_handler.py` | exponential backoff schedule and its `max_delay` cap, that `PermanentError` is never retried, that `MaxRetriesExceeded` fires only after the last attempt, and that `GracefulDegradation` falls back instead of raising |
+| `orchestrator/audit_logger.py` | entry schema, one file per day, the approval trail records request and approval as two entries, and that retention purges dated logs without touching `audit_summary.md` or the health state |
+| `watchers/base_watcher.py` | the abstract contract, that `Needs_Action` is always created, and that **a failing poll never kills the loop** — the guarantee all seven watchers depend on |
+
+Retry tests patch `time.sleep` and assert the recorded delay schedule instead of
+waiting on it, so the whole suite runs in well under a second.
+
+> `tests/test_module_imports.py` exists because of a real bug: `retry_handler.py`
+> called `os.getenv()` at module scope while `import os` sat twenty lines below it.
+> The module raised `NameError` on import, and because `orchestrator.py` guards that
+> import with `except ImportError` — which does not catch `NameError` — the
+> orchestrator crashed on startup instead of degrading. An import is the cheapest
+> test there is.
+
+---
+
 ## Project Structure
 
 ```

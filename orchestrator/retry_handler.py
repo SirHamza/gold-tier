@@ -15,10 +15,11 @@ Usage:
   with GracefulDegradation("gmail_api", fallback=queue_locally) as op:
       op.run(send_email, to="user@example.com", ...)
 """
-import time
-import logging
 import functools
 import json
+import logging
+import os
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Callable, Any, Type
@@ -248,4 +249,3 @@ health = ComponentHealth(
     else None
 )
 
-import os  # noqa: E402 (placed after health init for state_path resolution)
