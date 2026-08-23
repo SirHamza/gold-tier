@@ -2,6 +2,8 @@
 
 > *Your life and business on autopilot. Local-first, agent-driven, human-in-the-loop.*
 
+[![CI](https://github.com/SirHamza/gold-tier/actions/workflows/ci.yml/badge.svg)](https://github.com/SirHamza/gold-tier/actions/workflows/ci.yml)
+
 **Tier: Gold** | Built with Claude Code + Obsidian + Python + Node.js MCP
 
 A Digital FTE (Full-Time Equivalent) AI agent that autonomously manages email, WhatsApp, LinkedIn, Twitter/X, Facebook, Instagram, Odoo ERP accounting, and business tasks — 24/7, with human approval for all sensitive actions.
